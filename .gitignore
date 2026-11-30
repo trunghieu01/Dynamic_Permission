@@ -28,6 +28,8 @@ TestResults/
 appsettings.Development.json
 appsettings.*.Local.json
 secrets.json
+.env
+.env.*
 
 # Operating system files
 .DS_Store

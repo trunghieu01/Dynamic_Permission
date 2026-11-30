@@ -22,8 +22,8 @@ public class MemoryPermissionCacheTests
             return Snapshot(roleId, "user.view");
         }
 
-        var first = await cache.GetOrCreateAsync(userId, _ => Task.FromResult<Guid?>(roleId), Load, default);
-        var second = await cache.GetOrCreateAsync(userId, _ => Task.FromResult<Guid?>(roleId), Load, default);
+        var first = await cache.GetOrCreateAsync(userId, Load, default);
+        var second = await cache.GetOrCreateAsync(userId, Load, default);
 
         loadCount.Should().Be(1);
         first.Should().Contain("user.view");
@@ -43,8 +43,8 @@ public class MemoryPermissionCacheTests
             return Task.FromResult(Snapshot(null));
         }
 
-        (await cache.GetOrCreateAsync(userId, _ => Task.FromResult<Guid?>(null), Load, default)).Should().BeEmpty();
-        (await cache.GetOrCreateAsync(userId, _ => Task.FromResult<Guid?>(null), Load, default)).Should().BeEmpty();
+        (await cache.GetOrCreateAsync(userId, Load, default)).Should().BeEmpty();
+        (await cache.GetOrCreateAsync(userId, Load, default)).Should().BeEmpty();
 
         loadCount.Should().Be(1);
     }
@@ -71,12 +71,12 @@ public class MemoryPermissionCacheTests
             return Task.FromResult(Snapshot(roleId, "user.view"));
         }
 
-        await cache.GetOrCreateAsync(firstUserId, _ => Task.FromResult<Guid?>(roleId), LoadFirst, default);
-        await cache.GetOrCreateAsync(secondUserId, _ => Task.FromResult<Guid?>(roleId), LoadSecond, default);
+        await cache.GetOrCreateAsync(firstUserId, LoadFirst, default);
+        await cache.GetOrCreateAsync(secondUserId, LoadSecond, default);
         cache.InvalidateUser(firstUserId);
 
-        await cache.GetOrCreateAsync(firstUserId, _ => Task.FromResult<Guid?>(roleId), LoadFirst, default);
-        await cache.GetOrCreateAsync(secondUserId, _ => Task.FromResult<Guid?>(roleId), LoadSecond, default);
+        await cache.GetOrCreateAsync(firstUserId, LoadFirst, default);
+        await cache.GetOrCreateAsync(secondUserId, LoadSecond, default);
 
         firstLoads.Should().Be(2);
         secondLoads.Should().Be(1);
@@ -127,9 +127,9 @@ public class MemoryPermissionCacheTests
             return Task.FromResult(Snapshot(roleId, "user.view"));
         }
 
-        await cache.GetOrCreateAsync(userId, _ => Task.FromResult<Guid?>(roleId), Load, default);
+        await cache.GetOrCreateAsync(userId, Load, default);
         cache.InvalidateAll();
-        await cache.GetOrCreateAsync(userId, _ => Task.FromResult<Guid?>(roleId), Load, default);
+        await cache.GetOrCreateAsync(userId, Load, default);
 
         loads.Should().Be(2);
     }
@@ -141,14 +141,7 @@ public class MemoryPermissionCacheTests
         var userId = Guid.NewGuid();
         var roleId = Guid.NewGuid();
         var loadCount = 0;
-        var resolverCount = 0;
         var startLoad = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-
-        async Task<Guid?> ResolveRole(CancellationToken _)
-        {
-            Interlocked.Increment(ref resolverCount);
-            return await Task.FromResult<Guid?>(roleId);
-        }
 
         async Task<PermissionCacheSnapshot> Load(CancellationToken cancellationToken)
         {
@@ -159,13 +152,12 @@ public class MemoryPermissionCacheTests
         }
 
         var requests = Enumerable.Range(0, 20)
-            .Select(_ => Task.Run(() => cache.GetOrCreateAsync(userId, ResolveRole, Load, default)))
+            .Select(_ => Task.Run(() => cache.GetOrCreateAsync(userId, Load, default)))
             .ToArray();
         var results = await Task.WhenAll(requests);
 
         await startLoad.Task;
         loadCount.Should().Be(1);
-        resolverCount.Should().Be(1);
         results.Should().OnlyContain(result => result.Contains("user.view"));
     }
 
@@ -194,12 +186,10 @@ public class MemoryPermissionCacheTests
 
         var first = cache.GetOrCreateAsync(
             firstUserId,
-            _ => Task.FromResult<Guid?>(firstRoleId),
             _ => Load(firstRoleId),
             default);
         var second = cache.GetOrCreateAsync(
             secondUserId,
-            _ => Task.FromResult<Guid?>(secondRoleId),
             _ => Load(secondRoleId),
             default);
 
@@ -235,7 +225,6 @@ public class MemoryPermissionCacheTests
 
         var request = cache.GetOrCreateAsync(
             userId,
-            _ => Task.FromResult<Guid?>(roleId),
             Load,
             default);
 
@@ -271,14 +260,12 @@ public class MemoryPermissionCacheTests
 
         var failedRequest = () => cache.GetOrCreateAsync(
             userId,
-            _ => Task.FromResult<Guid?>(roleId),
             Load,
             default);
 
         await failedRequest.Should().ThrowAsync<InvalidOperationException>();
         var permissions = await cache.GetOrCreateAsync(
             userId,
-            _ => Task.FromResult<Guid?>(roleId),
             Load,
             default);
 
@@ -304,7 +291,6 @@ public class MemoryPermissionCacheTests
 
         var leader = cache.GetOrCreateAsync(
             userId,
-            _ => Task.FromResult<Guid?>(roleId),
             Load,
             default);
         await loadStarted.Task;
@@ -312,7 +298,6 @@ public class MemoryPermissionCacheTests
         using var cancellation = new CancellationTokenSource();
         var waiter = cache.GetOrCreateAsync(
             userId,
-            _ => Task.FromResult<Guid?>(roleId),
             Load,
             cancellation.Token);
         cancellation.Cancel();
@@ -338,9 +323,9 @@ public class MemoryPermissionCacheTests
             return Task.FromResult(Snapshot(roleId, "user.view"));
         }
 
-        await cache.GetOrCreateAsync(userId, _ => Task.FromResult<Guid?>(roleId), Load, default);
+        await cache.GetOrCreateAsync(userId, Load, default);
         await Task.Delay(120);
-        await cache.GetOrCreateAsync(userId, _ => Task.FromResult<Guid?>(roleId), Load, default);
+        await cache.GetOrCreateAsync(userId, Load, default);
 
         loadCount.Should().Be(2);
     }
@@ -353,7 +338,6 @@ public class MemoryPermissionCacheTests
         var roleId = Guid.NewGuid();
         var first = await cache.GetOrCreateAsync(
             userId,
-            _ => Task.FromResult<Guid?>(roleId),
             _ => Task.FromResult(Snapshot(roleId, "user.view")),
             default);
 
@@ -361,7 +345,6 @@ public class MemoryPermissionCacheTests
 
         var second = await cache.GetOrCreateAsync(
             userId,
-            _ => throw new InvalidOperationException("Cache hit must not resolve the role."),
             _ => throw new InvalidOperationException("Cache hit must not load permissions."),
             default);
 
@@ -389,7 +372,6 @@ public class MemoryPermissionCacheTests
     {
         return cache.GetOrCreateAsync(
             userId,
-            _ => Task.FromResult<Guid?>(roleId),
             _ => loader(userId, roleId),
             default);
     }

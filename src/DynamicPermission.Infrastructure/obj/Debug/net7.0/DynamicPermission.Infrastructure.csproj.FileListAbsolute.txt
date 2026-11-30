@@ -10,8 +10,9 @@ D:\asp.net_workspace\Dynamic_Permission\src\DynamicPermission.Infrastructure\obj
 D:\asp.net_workspace\Dynamic_Permission\src\DynamicPermission.Infrastructure\obj\Debug\net7.0\DynamicPermission.Infrastructure.AssemblyInfoInputs.cache
 D:\asp.net_workspace\Dynamic_Permission\src\DynamicPermission.Infrastructure\obj\Debug\net7.0\DynamicPermission.Infrastructure.AssemblyInfo.cs
 D:\asp.net_workspace\Dynamic_Permission\src\DynamicPermission.Infrastructure\obj\Debug\net7.0\DynamicPermission.Infrastructure.csproj.CoreCompileInputs.cache
-D:\asp.net_workspace\Dynamic_Permission\src\DynamicPermission.Infrastructure\obj\Debug\net7.0\DynamicPermission.Infrastructure.csproj.CopyComplete
 D:\asp.net_workspace\Dynamic_Permission\src\DynamicPermission.Infrastructure\obj\Debug\net7.0\DynamicPermission.Infrastructure.dll
 D:\asp.net_workspace\Dynamic_Permission\src\DynamicPermission.Infrastructure\obj\Debug\net7.0\refint\DynamicPermission.Infrastructure.dll
 D:\asp.net_workspace\Dynamic_Permission\src\DynamicPermission.Infrastructure\obj\Debug\net7.0\DynamicPermission.Infrastructure.pdb
 D:\asp.net_workspace\Dynamic_Permission\src\DynamicPermission.Infrastructure\obj\Debug\net7.0\ref\DynamicPermission.Infrastructure.dll
+D:\asp.net_workspace\Dynamic_Permission\src\DynamicPermission.Infrastructure\obj\Debug\net7.0\DynamicPermission.Infrastructure.sourcelink.json
+D:\asp.net_workspace\Dynamic_Permission\src\DynamicPermission.Infrastructure\obj\Debug\net7.0\DynamicP.87439D37.Up2Date

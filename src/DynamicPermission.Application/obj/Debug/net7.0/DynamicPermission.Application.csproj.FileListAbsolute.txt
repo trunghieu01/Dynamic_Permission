@@ -8,8 +8,9 @@ D:\asp.net_workspace\Dynamic_Permission\src\DynamicPermission.Application\obj\De
 D:\asp.net_workspace\Dynamic_Permission\src\DynamicPermission.Application\obj\Debug\net7.0\DynamicPermission.Application.AssemblyInfoInputs.cache
 D:\asp.net_workspace\Dynamic_Permission\src\DynamicPermission.Application\obj\Debug\net7.0\DynamicPermission.Application.AssemblyInfo.cs
 D:\asp.net_workspace\Dynamic_Permission\src\DynamicPermission.Application\obj\Debug\net7.0\DynamicPermission.Application.csproj.CoreCompileInputs.cache
-D:\asp.net_workspace\Dynamic_Permission\src\DynamicPermission.Application\obj\Debug\net7.0\DynamicPermission.Application.csproj.CopyComplete
 D:\asp.net_workspace\Dynamic_Permission\src\DynamicPermission.Application\obj\Debug\net7.0\DynamicPermission.Application.dll
 D:\asp.net_workspace\Dynamic_Permission\src\DynamicPermission.Application\obj\Debug\net7.0\refint\DynamicPermission.Application.dll
 D:\asp.net_workspace\Dynamic_Permission\src\DynamicPermission.Application\obj\Debug\net7.0\DynamicPermission.Application.pdb
 D:\asp.net_workspace\Dynamic_Permission\src\DynamicPermission.Application\obj\Debug\net7.0\ref\DynamicPermission.Application.dll
+D:\asp.net_workspace\Dynamic_Permission\src\DynamicPermission.Application\obj\Debug\net7.0\DynamicPermission.Application.sourcelink.json
+D:\asp.net_workspace\Dynamic_Permission\src\DynamicPermission.Application\obj\Debug\net7.0\DynamicP.5CAC692C.Up2Date

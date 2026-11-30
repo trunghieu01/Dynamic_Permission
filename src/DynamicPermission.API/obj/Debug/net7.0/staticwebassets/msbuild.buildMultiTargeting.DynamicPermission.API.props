@@ -1,3 +1,0 @@
-﻿<Project>
-  <Import Project="..\build\DynamicPermission.API.props" />
-</Project>

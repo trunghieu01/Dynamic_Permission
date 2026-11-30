@@ -1,36 +1,44 @@
 using System.Collections.Concurrent;
-using System.Diagnostics;
-using System.Diagnostics.Metrics;
 using DynamicPermission.Application.Common.Interfaces;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
 
 namespace DynamicPermission.Infrastructure.Authorization;
 
+/// <summary>
+/// Cache permission hiệu lực trong bộ nhớ cho từng người dùng.
+/// Generation được dùng để phát hiện dữ liệu cũ sau khi user, role hoặc toàn bộ cache bị thay đổi.
+/// </summary>
 public sealed class MemoryPermissionCache : IPermissionCache
 {
     private const string CacheKeyPrefix = "dynamic-permission:v1:user";
-    private static readonly Meter Meter = new("DynamicPermission.Authorization");
-    private static readonly Counter<long> CacheHits = Meter.CreateCounter<long>("dynamic_permission_cache_hits");
-    private static readonly Counter<long> CacheMisses = Meter.CreateCounter<long>("dynamic_permission_cache_misses");
-    private static readonly Counter<long> CacheLoads = Meter.CreateCounter<long>("dynamic_permission_cache_loads");
-    private static readonly Counter<long> CacheLoadFailures = Meter.CreateCounter<long>("dynamic_permission_cache_load_failures");
-    private static readonly Counter<long> CacheInvalidations = Meter.CreateCounter<long>("dynamic_permission_cache_invalidations");
-    private static readonly Histogram<double> CacheLoadDuration = Meter.CreateHistogram<double>(
-        "dynamic_permission_cache_load_duration",
-        unit: "ms");
+
     private readonly IMemoryCache _memoryCache;
     private readonly TimeSpan _expiration;
+
+    // Mỗi user/role có một generation riêng để đánh dấu cache cũ khi dữ liệu liên quan thay đổi.
     private readonly ConcurrentDictionary<Guid, long> _userGenerations = new();
     private readonly ConcurrentDictionary<Guid, long> _roleGenerations = new();
+
+    // Chỉ cho phép một request cùng lúc nạp cache cho cùng một user.
     private readonly KeyedAsyncLock<Guid> _userLocks = new();
+
+    // Generation toàn cục tăng lên khi toàn bộ cache permission phải được làm mới.
     private long _globalGeneration;
 
+    // Fencing token phát hiện role bị invalidate trong khi loader đang chạy.
+    private long _roleInvalidationGeneration;
+
+    /// <summary>
+    /// Khởi tạo cache từ cấu hình, ví dụ PermissionCache:ExpirationSeconds.
+    /// </summary>
     public MemoryPermissionCache(IMemoryCache memoryCache, IOptions<PermissionCacheOptions> options)
         : this(memoryCache, TimeSpan.FromSeconds(options.Value.ExpirationSeconds))
-    {
-    }
+    {}
 
+    /// <summary>
+    /// Khởi tạo cache với thời gian hết hạn cụ thể.
+    /// </summary>
     public MemoryPermissionCache(IMemoryCache memoryCache, TimeSpan expiration)
     {
         ArgumentNullException.ThrowIfNull(memoryCache);
@@ -43,72 +51,50 @@ public sealed class MemoryPermissionCache : IPermissionCache
         _expiration = expiration;
     }
 
-    public async Task<IReadOnlySet<string>> GetOrCreateAsync(
-        Guid userId,
-        Func<CancellationToken, Task<Guid?>> roleResolver,
-        Func<CancellationToken, Task<PermissionCacheSnapshot>> loader,
-        CancellationToken cancellationToken)
+    public async Task<IReadOnlySet<string>> GetOrCreateAsync(Guid userId, Func<CancellationToken, Task<PermissionCacheSnapshot>> loader, CancellationToken ct)
     {
-        ArgumentNullException.ThrowIfNull(roleResolver);
         ArgumentNullException.ThrowIfNull(loader);
 
+        // Kiểm tra nhanh trước lock để tránh chờ không cần thiết.
         if (TryGetCurrent(userId, out var cachedPermissions))
         {
             return cachedPermissions;
         }
 
-        using (await _userLocks.AcquireAsync(userId, cancellationToken))
+        // Serialize cache miss theo user để tránh nhiều request cùng nạp permission một lúc.
+        using (await _userLocks.AcquireAsync(userId, ct))
         {
             while (true)
             {
+                // Double-check: request khác có thể đã nạp cache trong lúc chờ lock.
                 if (TryGetCurrent(userId, out cachedPermissions))
                 {
                     return cachedPermissions;
                 }
 
+                // Lưu generation tại thời điểm bắt đầu load để phát hiện dữ liệu thay đổi giữa chừng.
                 var userGeneration = GetGeneration(_userGenerations, userId);
                 var globalGeneration = Interlocked.Read(ref _globalGeneration);
-                var roleId = await roleResolver(cancellationToken);
+                var roleInvalidationGeneration = Interlocked.Read(ref _roleInvalidationGeneration);
 
-                if (userGeneration != GetGeneration(_userGenerations, userId)
-                    || globalGeneration != Interlocked.Read(ref _globalGeneration))
-                {
-                    continue;
-                }
+                // Loader lấy RoleId và permissions cùng lúc trong một truy vấn.
+                var snapshot = await loader(ct);
+                var roleId = snapshot.RoleId;
 
+                // Chụp role generation sau khi biết role từ snapshot.
                 var roleGeneration = roleId.HasValue
                     ? GetGeneration(_roleGenerations, roleId.Value)
                     : 0;
-                var loadStarted = Stopwatch.GetTimestamp();
-                PermissionCacheSnapshot snapshot;
-                try
-                {
-                    snapshot = await loader(cancellationToken);
-                    CacheLoads.Add(1);
-                }
-                catch
-                {
-                    CacheLoadFailures.Add(1);
-                    throw;
-                }
-                finally
-                {
-                    CacheLoadDuration.Record(Stopwatch.GetElapsedTime(loadStarted).TotalMilliseconds);
-                }
 
-                if (snapshot.RoleId != roleId)
-                {
-                    continue;
-                }
-
+                // Retry nếu bất kỳ cache scope nào bị invalidated trong quá trình load.
                 if (userGeneration != GetGeneration(_userGenerations, userId)
                     || globalGeneration != Interlocked.Read(ref _globalGeneration)
-                    || (roleId.HasValue
-                        && roleGeneration != GetGeneration(_roleGenerations, roleId.Value)))
+                    || roleInvalidationGeneration != Interlocked.Read(ref _roleInvalidationGeneration))
                 {
                     continue;
                 }
 
+                // Loại permission trùng lặp và so khớp permission code không phân biệt hoa/thường.
                 var immutableCodes = snapshot.PermissionCodes
                     .Distinct(StringComparer.OrdinalIgnoreCase)
                     .ToArray();
@@ -119,6 +105,7 @@ public sealed class MemoryPermissionCache : IPermissionCache
                     roleGeneration,
                     immutableCodes);
 
+                // Cache entry có generation trong key để dữ liệu cũ không thể được xem là dữ liệu hiện tại.
                 _memoryCache.Set(
                     GetCacheKey(userId, userGeneration),
                     entry,
@@ -135,24 +122,34 @@ public sealed class MemoryPermissionCache : IPermissionCache
         }
     }
 
+    /// <summary>
+    /// Invalidate cache của một user bằng cách tăng user generation.
+    /// </summary>
     public void InvalidateUser(Guid userId)
     {
         _userGenerations.AddOrUpdate(userId, 1, static (_, generation) => checked(generation + 1));
-        CacheInvalidations.Add(1, new KeyValuePair<string, object?>("scope", "user"));
     }
 
+    /// <summary>
+    /// Invalidate cache của tất cả user thuộc role bằng cách tăng role generation.
+    /// </summary>
     public void InvalidateRole(Guid roleId)
     {
+        Interlocked.Increment(ref _roleInvalidationGeneration);
         _roleGenerations.AddOrUpdate(roleId, 1, static (_, generation) => checked(generation + 1));
-        CacheInvalidations.Add(1, new KeyValuePair<string, object?>("scope", "role"));
     }
 
+    /// <summary>
+    /// Invalidate toàn bộ permission cache bằng generation toàn cục.
+    /// </summary>
     public void InvalidateAll()
     {
         Interlocked.Increment(ref _globalGeneration);
-        CacheInvalidations.Add(1, new KeyValuePair<string, object?>("scope", "all"));
     }
 
+    /// <summary>
+    /// Lấy cache hiện hành cho user.
+    /// </summary>
     private bool TryGetCurrent(Guid userId, out IReadOnlySet<string> permissions)
     {
         var userGeneration = GetGeneration(_userGenerations, userId);
@@ -160,16 +157,19 @@ public sealed class MemoryPermissionCache : IPermissionCache
             && entry is not null
             && IsCurrent(userId, entry))
         {
-            CacheHits.Add(1);
+            // Tạo collection mới để caller không thể thay đổi mã permission được lưu trong cache.
             permissions = CreatePermissionSet(entry.PermissionCodes);
             return true;
         }
 
-        CacheMisses.Add(1);
+        // Cùng StringComparer với cache hit để so permission luôn case-insensitive.
         permissions = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         return false;
     }
 
+    /// <summary>
+    /// Kiểm tra entry còn khớp user, global và role generation hiện tại hay không.
+    /// </summary>
     private bool IsCurrent(Guid userId, CacheEntry entry)
     {
         if (entry.UserGeneration != GetGeneration(_userGenerations, userId)
@@ -187,6 +187,7 @@ public sealed class MemoryPermissionCache : IPermissionCache
         return generations.GetOrAdd(id, 0);
     }
 
+    // Generation nằm trong key giúp bỏ qua entry cũ thay vì phụ thuộc việc xóa entry khỏi IMemoryCache.
     private static string GetCacheKey(Guid userId, long generation)
     {
         return $"{CacheKeyPrefix}:{userId}:generation:{generation}";
@@ -197,6 +198,7 @@ public sealed class MemoryPermissionCache : IPermissionCache
         return new HashSet<string>(permissionCodes, StringComparer.OrdinalIgnoreCase);
     }
 
+    // Snapshot cache bất biến; PermissionCodes không được thay đổi sau khi entry được tạo.
     private sealed record CacheEntry(
         long UserGeneration,
         long GlobalGeneration,
@@ -207,15 +209,19 @@ public sealed class MemoryPermissionCache : IPermissionCache
 
 public sealed class PermissionCacheOptions
 {
-    public int ExpirationSeconds { get; set; } = 60;
+    // Thời gian mặc định khi không cấu hình PermissionCache:ExpirationSeconds.
+    public int ExpirationSeconds { get; set; } = 3600;
 }
 
+/// <summary>
+/// Async keyed lock giúp các request của cùng một key không đồng thời nạp cache.
+/// </summary>
 internal sealed class KeyedAsyncLock<TKey> where TKey : notnull
 {
     private readonly object _sync = new();
     private readonly Dictionary<TKey, Entry> _entries = new();
 
-    public async ValueTask<IDisposable> AcquireAsync(TKey key, CancellationToken cancellationToken)
+    public async ValueTask<IDisposable> AcquireAsync(TKey key, CancellationToken ct)
     {
         Entry entry;
         lock (_sync)
@@ -226,16 +232,20 @@ internal sealed class KeyedAsyncLock<TKey> where TKey : notnull
                 _entries.Add(key, entry);
             }
 
+            // ReferenceCount giữ entry tồn tại khi nhiều caller cùng chờ hoặc đang sử dụng semaphore.
             entry.ReferenceCount++;
         }
 
         try
         {
-            await entry.Semaphore.WaitAsync(cancellationToken);
+            await entry.Semaphore.WaitAsync(ct);
+
+            // Releaser tự giải semaphore và giảm reference count khi Dispose được gọi.
             return new Releaser(this, key, entry);
         }
         catch
         {
+            // Caller bị hủy trước khi nhận lock vẫn phải giảm reference count.
             ReleaseReference(key, entry);
             throw;
         }
@@ -254,6 +264,7 @@ internal sealed class KeyedAsyncLock<TKey> where TKey : notnull
             entry.ReferenceCount--;
             if (entry.ReferenceCount == 0)
             {
+                // Không còn request nào dùng entry; xóa khỏi dictionary và giải semaphore.
                 _entries.Remove(key);
                 entry.Semaphore.Dispose();
             }

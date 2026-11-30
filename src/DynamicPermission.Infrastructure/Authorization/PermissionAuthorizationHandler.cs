@@ -22,9 +22,7 @@ public sealed class PermissionAuthorizationHandler : AuthorizationHandler<Permis
         _logger = logger;
     }
 
-    protected override async Task HandleRequirementAsync(
-        AuthorizationHandlerContext context,
-        PermissionRequirement requirement)
+    protected override async Task HandleRequirementAsync(AuthorizationHandlerContext context, PermissionRequirement requirement)
     {
         if (context.User.Identity?.IsAuthenticated != true)
         {

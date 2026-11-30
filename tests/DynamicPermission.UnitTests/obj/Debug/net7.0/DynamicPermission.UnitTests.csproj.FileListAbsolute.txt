@@ -157,7 +157,6 @@ D:\asp.net_workspace\Dynamic_Permission\tests\DynamicPermission.UnitTests\obj\De
 D:\asp.net_workspace\Dynamic_Permission\tests\DynamicPermission.UnitTests\obj\Debug\net7.0\DynamicPermission.UnitTests.AssemblyInfoInputs.cache
 D:\asp.net_workspace\Dynamic_Permission\tests\DynamicPermission.UnitTests\obj\Debug\net7.0\DynamicPermission.UnitTests.AssemblyInfo.cs
 D:\asp.net_workspace\Dynamic_Permission\tests\DynamicPermission.UnitTests\obj\Debug\net7.0\DynamicPermission.UnitTests.csproj.CoreCompileInputs.cache
-D:\asp.net_workspace\Dynamic_Permission\tests\DynamicPermission.UnitTests\obj\Debug\net7.0\DynamicPermission.UnitTests.csproj.CopyComplete
 D:\asp.net_workspace\Dynamic_Permission\tests\DynamicPermission.UnitTests\obj\Debug\net7.0\DynamicPermission.UnitTests.dll
 D:\asp.net_workspace\Dynamic_Permission\tests\DynamicPermission.UnitTests\obj\Debug\net7.0\refint\DynamicPermission.UnitTests.dll
 D:\asp.net_workspace\Dynamic_Permission\tests\DynamicPermission.UnitTests\obj\Debug\net7.0\DynamicPermission.UnitTests.pdb
@@ -176,3 +175,6 @@ D:\asp.net_workspace\Dynamic_Permission\tests\DynamicPermission.UnitTests\bin\De
 D:\asp.net_workspace\Dynamic_Permission\tests\DynamicPermission.UnitTests\bin\Debug\net7.0\Serilog.Sinks.File.dll
 D:\asp.net_workspace\Dynamic_Permission\tests\DynamicPermission.UnitTests\bin\Debug\net7.0\Serilog.Sinks.PeriodicBatching.dll
 D:\asp.net_workspace\Dynamic_Permission\tests\DynamicPermission.UnitTests\bin\Debug\net7.0\Serilog.Sinks.Seq.dll
+D:\asp.net_workspace\Dynamic_Permission\tests\DynamicPermission.UnitTests\bin\Debug\net7.0\DynamicPermission.API.staticwebassets.endpoints.json
+D:\asp.net_workspace\Dynamic_Permission\tests\DynamicPermission.UnitTests\obj\Debug\net7.0\DynamicPermission.UnitTests.sourcelink.json
+D:\asp.net_workspace\Dynamic_Permission\tests\DynamicPermission.UnitTests\obj\Debug\net7.0\DynamicP.DF7A1808.Up2Date

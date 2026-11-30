@@ -127,7 +127,6 @@ Với explicit transaction, interceptor áp dụng invalidation ở commit callb
 - `IPermissionService` tiếp tục scoped vì dùng `IApplicationDbContext`.
 - Cache service không giữ scoped DbContext hay bất kỳ request state nào.
 - TTL cấu hình tại `PermissionCache:ExpirationSeconds`, mặc định 60 giây.
-- Meter `DynamicPermission.Authorization` phát metric hit/miss/load/load failure/load duration/invalidation theo scope. Không tag UserId hoặc ghi permission set.
 
 ## 6. Unit Test cho Cache Service
 

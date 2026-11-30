@@ -49,9 +49,7 @@ public class DynamicPermissionDbContext : DbContext, IApplicationDbContext
         return result;
     }
 
-    private async Task<int> SaveChangesAndInvalidatePermissionsAsync(
-        PermissionCacheInvalidation changes,
-        CancellationToken cancellationToken)
+    private async Task<int> SaveChangesAndInvalidatePermissionsAsync(PermissionCacheInvalidation changes, CancellationToken cancellationToken)
     {
         var result = await base.SaveChangesAsync(cancellationToken);
         InvalidatePermissions(changes);

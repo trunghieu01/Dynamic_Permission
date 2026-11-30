@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "dgSpecHash": "by0PEHUjliDteZe9sbXbbe/wOc8suPGkKhLTdq5FtCw3VABBX1kpgKnRuwKwHTAK6MDSa36PBaJBu4Iw0etP0w==",
+  "dgSpecHash": "VpJAAEA1YsM=",
   "success": true,
   "projectFilePath": "D:\\asp.net_workspace\\Dynamic_Permission\\src\\DynamicPermission.Infrastructure\\DynamicPermission.Infrastructure.csproj",
   "expectedPackageFiles": [
@@ -62,7 +62,10 @@
     "C:\\Users\\thang\\.nuget\\packages\\system.text.encodings.web\\6.0.0\\system.text.encodings.web.6.0.0.nupkg.sha512",
     "C:\\Users\\thang\\.nuget\\packages\\system.text.json\\4.7.2\\system.text.json.4.7.2.nupkg.sha512",
     "C:\\Users\\thang\\.nuget\\packages\\system.threading.tasks.extensions\\4.5.4\\system.threading.tasks.extensions.4.5.4.nupkg.sha512",
-    "C:\\Users\\thang\\.nuget\\packages\\system.windows.extensions\\6.0.0\\system.windows.extensions.6.0.0.nupkg.sha512"
+    "C:\\Users\\thang\\.nuget\\packages\\system.windows.extensions\\6.0.0\\system.windows.extensions.6.0.0.nupkg.sha512",
+    "C:\\Users\\thang\\.nuget\\packages\\microsoft.netcore.app.ref\\7.0.20\\microsoft.netcore.app.ref.7.0.20.nupkg.sha512",
+    "C:\\Users\\thang\\.nuget\\packages\\microsoft.windowsdesktop.app.ref\\7.0.20\\microsoft.windowsdesktop.app.ref.7.0.20.nupkg.sha512",
+    "C:\\Users\\thang\\.nuget\\packages\\microsoft.aspnetcore.app.ref\\7.0.20\\microsoft.aspnetcore.app.ref.7.0.20.nupkg.sha512"
   ],
   "logs": []
 }

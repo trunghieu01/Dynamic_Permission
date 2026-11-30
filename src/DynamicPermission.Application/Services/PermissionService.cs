@@ -14,31 +14,17 @@ public sealed class PermissionService : IPermissionService
         _permissionCache = permissionCache;
     }
 
-    public async Task<HashSet<string>> GetUserEffectivePermissionsAsync(
-        Guid userId,
-        CancellationToken cancellationToken = default)
+    public async Task<HashSet<string>> GetUserEffectivePermissionsAsync(Guid userId, CancellationToken cancellationToken = default)
     {
         var permissionCodes = await _permissionCache.GetOrCreateAsync(
             userId,
-            token => ResolveRoleIdAsync(userId, token),
             token => LoadPermissionsAsync(userId, token),
             cancellationToken);
 
         return new HashSet<string>(permissionCodes, StringComparer.OrdinalIgnoreCase);
     }
 
-    private Task<Guid?> ResolveRoleIdAsync(Guid userId, CancellationToken cancellationToken)
-    {
-        return _dbContext.Users
-            .AsNoTracking()
-            .Where(user => user.Id == userId)
-            .Select(user => (Guid?)user.RoleId)
-            .SingleOrDefaultAsync(cancellationToken);
-    }
-
-    private async Task<PermissionCacheSnapshot> LoadPermissionsAsync(
-        Guid userId,
-        CancellationToken cancellationToken)
+    private async Task<PermissionCacheSnapshot> LoadPermissionsAsync(Guid userId, CancellationToken cancellationToken)
     {
         var user = await _dbContext.Users
             .AsNoTracking()
