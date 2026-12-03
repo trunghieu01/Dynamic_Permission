@@ -23,11 +23,12 @@ jobs:
         dotnet-version: 7.0.x
     - name: Restore dependencies
       run: dotnet restore
-    # - name: Build
-    #   run: dotnet build --no-restore
+    
+    - name: Build
+      run: dotnet build DynamicPermission.sln --configuration Release
+
     - name: Test
-      run: dotnet test DynamicPermission.sln --no-build --configuration Release --logger "console;verbosity=detailed"
-      
+      run: dotnet test DynamicPermission.sln --no-build --configuration Release --logger "console;verbosity=normal" 
 # CD: Build Docker Image and Push
   publish:
     name: Build and Push Docker Image
