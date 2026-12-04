@@ -3,6 +3,9 @@ WORKDIR /src
 
 COPY . .
 
+# Restore NuGet packages
+RUN dotnet restore "src/DynamicPermission.API/DynamicPermission.API.csproj"
+
 RUN dotnet publish "src/DynamicPermission.API/DynamicPermission.API.csproj" \
     --configuration Release \
     --no-restore \
