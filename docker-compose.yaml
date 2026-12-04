@@ -3,37 +3,12 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    depends_on:
-      sqlserver:
-        condition: service_healthy
+    image: trunghieuvo/dynamic-permission-staging:latest
     environment:
       ASPNETCORE_ENVIRONMENT: Development
-      ConnectionStrings__DefaultConnection: "Server=sqlserver,1433;Database=DynamicPermissionDb;User Id=sa;Password=${MSSQL_SA_PASSWORD:?Set MSSQL_SA_PASSWORD};TrustServerCertificate=True;MultipleActiveResultSets=true"
-      JwtSettings__SecretKey: ${JWT_SECRET_KEY:?Set JWT_SECRET_KEY}
+      ConnectionStrings__DefaultConnection: "Server=host.docker.internal,1433;Database=DynamicPermissionDb;Trusted_Connection=True;MultipleActiveResultSets=true;TrustServerCertificate=True"
+      JwtSettings__SecretKey: "SuperSecretKey_DynamicPermission_Secure_2026_MinLength32Chars!"
       Seq__ServerUrl: ""
     ports:
       - "8080:8080"
     restart: unless-stopped
-
-  sqlserver:
-    image: mcr.microsoft.com/mssql/server:2019-latest
-    environment:
-      ACCEPT_EULA: "Y"
-      MSSQL_PID: Developer
-      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?Set MSSQL_SA_PASSWORD}
-    healthcheck:
-      test:
-        - CMD-SHELL
-        - /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$$MSSQL_SA_PASSWORD" -C -Q "SELECT 1" || exit 1
-      interval: 10s
-      timeout: 5s
-      retries: 10
-      start_period: 30s
-    ports:
-      - "1433:1433"
-    restart: unless-stopped
-    volumes:
-      - sqlserver-data:/var/opt/mssql
-
-volumes:
-  sqlserver-data:
