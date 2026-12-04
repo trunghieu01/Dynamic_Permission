@@ -62,7 +62,7 @@ public sealed class PermissionDatabaseIntegrationTests
     }
 
     [Fact]
-    public async Task PermissionCacheHit_ShouldAvoidAdditionalDatabaseQueries()
+    public async Task PermissionCache_ShouldLoadSnapshotWithOneDatabaseQueryAndReuseIt()
     {
         await using var fixture = await SqlitePermissionFixture.CreateAsync();
         var (userId, _, _) = await fixture.SeedAsync("performance.permission");
@@ -76,7 +76,7 @@ public sealed class PermissionDatabaseIntegrationTests
         (await permissionService.GetUserEffectivePermissionsAsync(userId))
             .Should().Contain("performance.permission");
 
-        queryCountAfterMiss.Should().Be(2, "one query resolves the role and one loads the snapshot");
+        queryCountAfterMiss.Should().Be(1, "the cache miss loads the complete permission snapshot in one query");
         fixture.CommandCounter.Count.Should().Be(queryCountAfterMiss, "cache hits must not query the database");
     }
 
