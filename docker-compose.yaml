@@ -3,7 +3,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    image: trunghieuvo/dynamic-permission-staging:latest
+    image: trunghieuvo/dynamic-permission-staging:staging
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       ConnectionStrings__DefaultConnection: "Server=host.docker.internal,1433;Database=DynamicPermissionDb;Trusted_Connection=True;MultipleActiveResultSets=true;TrustServerCertificate=True"
