@@ -65,15 +65,20 @@ jobs:
           file: ./Dockerfile
           push: true
           tags: ${{ steps.meta.outputs.tags }}
-      run: |
-        if [ -z "$DOCKER_USERNAME" ]; then
-          echo "DOCKER_USERNAME is EMPTY"
-          exit 1
-        fi
-    
-        if [ -z "$DOCKER_PASSWORD" ]; then
-          echo "DOCKER_PASSWORD is EMPTY"
-          exit 1
-        fi
-    
-        echo "Docker credentials are configured"
+          
+      - name: Check Docker credentials
+        env:
+          DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
+          DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
+        run: |
+          if [ -z "$DOCKER_USERNAME" ]; then
+            echo "DOCKER_USERNAME is EMPTY"
+            exit 1
+          fi
+      
+          if [ -z "$DOCKER_PASSWORD" ]; then
+            echo "DOCKER_PASSWORD is EMPTY"
+            exit 1
+          fi
+      
+          echo "Docker credentials are configured"
